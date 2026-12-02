@@ -15,7 +15,8 @@ CREATE TABLE compte (
     prenom          VARCHAR(50)   NOT NULL,
     date_naissance  DATE          NOT NULL,
     salaire         DOUBLE        NOT NULL,
-    solde           DOUBLE        NOT NULL DEFAULT 0
+    solde           DOUBLE        NOT NULL DEFAULT 0,
+    mot_de_passe    VARCHAR(100)  NOT NULL     -- "sel:empreinte SHA-256", jamais le mot de passe en clair
 );
 
 -- L'historique de toutes les opérations
@@ -57,10 +58,13 @@ INSERT INTO taux_change VALUES
     ('TND', 'Dinar tunisien',    44.00),
     ('MAD', 'Dirham marocain',   14.10);
 
--- Deux comptes pour tester
+-- Deux comptes pour tester (mot de passe : banque123)
+-- Pour fabriquer un autre mot de passe haché : java -cp bin banque.MotDePasse monMotDePasse
 INSERT INTO compte VALUES
-    ('SID100001', 'Benali', 'Yacine', '1996-03-14', 85000, 250000),
-    ('SID100002', 'Haddad', 'Sara',   '1990-07-02', 60000,  40000);
+    ('SID100001', 'Benali', 'Yacine', '1996-03-14', 85000, 250000,
+     '6MUqd07TIk9NITqXtSoaXQ==:NPckDcOzQlQOl0Ud2iP8FFC9N+Fq3j7u29lO99I7M/Y='),
+    ('SID100002', 'Haddad', 'Sara',   '1990-07-02', 60000,  40000,
+     'sgTOoxkXrzgtXeEkDmlQgQ==:zSnBWp13kS43HTLs06gY1kVAa2BExbC1KfECY22/Fr0=');
 
 INSERT INTO operation (numero, type, libelle, montant, solde_apres, date_op) VALUES
     ('SID100001', 'OUVERTURE', 'Ouverture du compte', 250000, 250000, NOW() - INTERVAL 30 DAY),
