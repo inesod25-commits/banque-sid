@@ -152,14 +152,17 @@
   <div class="formulaires">
     <form id="form-connexion">
       <h1>Bonjour</h1>
-      <p class="gris">Saisissez votre numéro de compte pour accéder à votre banque en ligne.</p>
+      <p class="gris">Saisissez votre numéro de compte et votre mot de passe.</p>
       <label class="champ" style="margin-top:38px;max-width:380px">Numéro de compte
-        <input id="numero-connexion" autocomplete="off" required>
+        <input id="numero-connexion" autocomplete="username" required>
+      </label>
+      <label class="champ" style="margin-top:18px;max-width:380px">Mot de passe
+        <input id="mdp-connexion" type="password" autocomplete="current-password" required>
       </label>
       <button class="btn" style="margin-top:22px;width:380px;max-width:100%">Accéder à mon compte</button>
       <p class="gris" style="margin-top:34px">Pas encore client ?</p>
       <button type="button" class="btn doux" style="margin-top:8px" id="vers-creation">Ouvrir un compte</button>
-      <p class="gris" style="margin-top:34px;font-size:13px">Comptes de test : SID100001 et SID100002</p>
+      <p class="gris" style="margin-top:34px;font-size:13px">Comptes de test : SID100001 et SID100002, mot de passe banque123</p>
     </form>
 
     <form id="form-creation" hidden>
@@ -173,6 +176,8 @@
         </label>
         <label class="champ">Salaire mensuel (DA) <input name="salaire" inputmode="decimal" required></label>
         <label class="champ">Premier versement (DA) <input name="depot" inputmode="decimal" value="0" required></label>
+        <label class="champ">Mot de passe (6 caractères min.) <input name="motdepasse" type="password" minlength="6" autocomplete="new-password" required></label>
+        <label class="champ">Confirmer le mot de passe <input name="confirmation" type="password" autocomplete="new-password" required></label>
       </div>
       <p class="ligne" style="margin-top:22px">
         <button class="btn">Ouvrir mon compte</button>
@@ -395,18 +400,19 @@ $("annee").value = 2000;
 
 $("form-connexion").onsubmit = async e => {
   e.preventDefault();
-  const r = await appeler("compte", { numero: $("numero-connexion").value.trim() });
-  if (r.ok) entrer(r.compte); else toast(r.erreur, true);
+  const r = await appeler("connexion", { numero: $("numero-connexion").value.trim(), motdepasse: $("mdp-connexion").value });
+  if (r.ok) entrer(r.compte); else { $("mdp-connexion").value = ""; toast(r.erreur, true); }
 };
 
 $("form-creation").onsubmit = async e => {
   e.preventDefault();
   const f = new FormData(e.target);
+  if (f.get("motdepasse") !== f.get("confirmation")) { toast("Les deux mots de passe ne sont pas identiques.", true); return; }
   const pad = n => String(n).padStart(2, "0");
   const r = await appeler("creer", {
     prenom: f.get("prenom"), nom: f.get("nom"),
     naissance: `${$("annee").value}-${pad($("mois").value)}-${pad($("jour").value)}`,
-    salaire: lire(f.get("salaire")), depot: lire(f.get("depot"))
+    salaire: lire(f.get("salaire")), depot: lire(f.get("depot")), motdepasse: f.get("motdepasse")
   });
   if (!r.ok) { toast(r.erreur, true); return; }
   await demander("Bienvenue " + r.compte.prenom + " !", "Votre numéro de compte est " + r.compte.numero + ". Notez-le bien, il vous servira à vous connecter.", "C'est noté", false);
