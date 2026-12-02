@@ -146,19 +146,41 @@ public class Style {
         JTextField f = new JTextField(colonnes) {
             @Override
             protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(isFocusOwner() ? Color.WHITE : ROSE_CHAMP);
-                g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 14, 14);
-                if (isFocusOwner()) {
-                    g2.setColor(ROSE);
-                    g2.setStroke(new BasicStroke(2f));
-                    g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 14, 14);
-                }
-                g2.dispose();
+                fondDeChamp(g, this);
                 super.paintComponent(g);
             }
         };
+        return styler(f);
+    }
+
+    // Champ mot de passe : les caractères s'affichent en points
+    public static JPasswordField champSecret(int colonnes) {
+        JPasswordField f = new JPasswordField(colonnes) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                fondDeChamp(g, this);
+                super.paintComponent(g);
+            }
+        };
+        f.setEchoChar('•');
+        return styler(f);
+    }
+
+    // Fond arrondi rose pâle, blanc avec un contour rose quand le champ est actif
+    private static void fondDeChamp(Graphics g, JComponent c) {
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g2.setColor(c.isFocusOwner() ? Color.WHITE : ROSE_CHAMP);
+        g2.fillRoundRect(0, 0, c.getWidth() - 1, c.getHeight() - 1, 14, 14);
+        if (c.isFocusOwner()) {
+            g2.setColor(ROSE);
+            g2.setStroke(new BasicStroke(2f));
+            g2.drawRoundRect(1, 1, c.getWidth() - 3, c.getHeight() - 3, 14, 14);
+        }
+        g2.dispose();
+    }
+
+    private static <T extends JTextField> T styler(T f) {
         f.setOpaque(false);
         f.setFont(police(16));
         f.setForeground(TEXTE);
