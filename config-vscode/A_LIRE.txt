@@ -1,0 +1,7 @@
+Optionnel : renommez ce dossier "config-vscode" en ".vscode" (avec le point devant).
+VS Code proposera alors, dans l'onglet "Exécuter et déboguer" :
+  - "Application : Serveur + Client"  (lance les deux d'un coup)
+  - "Site web : Serveur + Passerelle"
+
+Sans ce dossier, le projet marche aussi : ouvrez Serveur.java et cliquez sur "Run" au-dessus de main,
+puis faites pareil avec Client.java (ou Passerelle.java pour le site web).

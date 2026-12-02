@@ -59,7 +59,11 @@ web/index.html ─HTTP─▶ Passerelle ──RMI──┘
 2. Exécuter `sql/banque.sql` dans MySQL, avec MySQL Workbench, phpMyAdmin ou `mysql -u root -p < sql/banque.sql`.
 3. Mettre votre mot de passe MySQL dans `src/banque/BanqueDAO.java`, à la ligne `PASSWORD`.
 4. Copier le pilote `mysql-connector-j-x.x.x.jar` dans `lib/` (voir `lib/A_LIRE.txt`).
-5. Ouvrir l'onglet **Exécuter et déboguer** (Ctrl+Maj+D), puis :
+5. Ouvrir `Serveur.java` et cliquer sur **Run** au-dessus de `main`, puis faire de même avec `Client.java`.
+   Pour le site, lancer `Passerelle.java` au lieu de `Client.java`, puis double-cliquer sur `web/index.html`.
+
+Pour tout lancer d'un seul clic : renommer le dossier `config-vscode` en `.vscode`, ouvrir l'onglet
+**Exécuter et déboguer** (Ctrl+Maj+D), puis :
    - pour l'application : choisir **Application : Serveur + Client** et cliquer sur ▶ ;
    - pour le site : choisir **Site web : Serveur + Passerelle**, cliquer sur ▶, puis double-cliquer sur `web/index.html`.
 
