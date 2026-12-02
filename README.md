@@ -10,7 +10,8 @@ Deux interfaces graphiques parlent au même serveur :
 | Consigne | Où |
 |---|---|
 | Application graphique (pas en mode console) | `Client.java` (Swing) et `web/index.html` |
-| Création de compte avec date de naissance, numéro de compte unique donné par le serveur | Ouvrir un compte → `creerCompte()` |
+| Création de compte avec date de naissance et mot de passe, numéro de compte unique donné par le serveur | Ouvrir un compte → `creerCompte()` |
+| Connexion avec numéro de compte et mot de passe | Page d'accueil → `connexion()` |
 | Consultation en ligne du solde | Accueil → `consulterCompte()` |
 | Versement et retrait : on clique, puis on tape le montant | Boutons Verser / Retirer → `verser()`, `retirer()` |
 | Virement : on tape le numéro, le serveur affiche le nom, on valide, puis on tape le montant | Page Virement → `nomDuTitulaire()`, puis `virement()` |
@@ -42,6 +43,7 @@ Pour 1 500 000 DA, cela fait 480 échéances de 3 125 DA.
 | `BanqueDAO.java` | Requêtes MySQL (JDBC), avec des transactions pour le virement et le crédit |
 | `Compte`, `Operation`, `Credit` | Objets `Serializable` envoyés au client |
 | `BanqueException.java` | Messages d'erreur clairs : solde insuffisant, crédit refusé… |
+| `MotDePasse.java` | Hachage du mot de passe (sel + SHA-256) : jamais stocké en clair |
 | `ConnexionFrame`, `BanqueFrame`, `Page*.java` | Les écrans de l'application Swing |
 | `Style.java`, `Dessins.java`, `DialogueMontant.java` | Les couleurs, la courbe, l'anneau, la tirelire et la fenêtre « montant » |
 | `Passerelle.java` + `web/index.html` | Le site web |
@@ -67,4 +69,11 @@ Pour tout lancer d'un seul clic : renommer le dossier `config-vscode` en `.vscod
    - pour l'application : choisir **Application : Serveur + Client** et cliquer sur ▶ ;
    - pour le site : choisir **Site web : Serveur + Passerelle**, cliquer sur ▶, puis double-cliquer sur `web/index.html`.
 
-Comptes de test : **SID100001** (Yacine, 30 ans) et **SID100002** (Sara, 36 ans).
+Comptes de test : **SID100001** (Yacine, 30 ans) et **SID100002** (Sara, 36 ans), mot de passe **banque123**.
+
+## Le mot de passe
+
+- Le client le choisit à l'ouverture du compte (6 caractères minimum) et le tape deux fois.
+- MySQL ne stocke que `sel:empreinte`, avec empreinte = SHA-256(sel + mot de passe). Le mot de passe n'est jamais enregistré en clair.
+- Après 3 erreurs, le compte est bloqué 5 minutes.
+- Le message d'erreur est le même si le numéro ou le mot de passe est faux : on ne dit pas lequel des deux.
