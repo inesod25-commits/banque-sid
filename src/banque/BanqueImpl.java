@@ -5,6 +5,7 @@ import java.rmi.server.UnicastRemoteObject;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -27,6 +28,11 @@ public class BanqueImpl extends UnicastRemoteObject implements BanqueInterface {
     private final transient BanqueDAO dao = new BanqueDAO();
     private final transient Random hasard = new Random();
 
+    // Sécurité de la connexion : après 3 erreurs, le compte est bloqué 5 minutes
+    private static final int ESSAIS_MAX = 3;
+    private final transient Map<String, Integer> erreurs = new HashMap<>();
+    private final transient Map<String, LocalDateTime> bloqueJusqua = new HashMap<>();
+
     protected BanqueImpl() throws RemoteException {
         super();
     }
@@ -35,7 +41,7 @@ public class BanqueImpl extends UnicastRemoteObject implements BanqueInterface {
 
     @Override
     public synchronized Compte creerCompte(String nom, String prenom, LocalDate dateNaissance,
-                                           double salaire, double depotInitial) throws BanqueException {
+                                           double salaire, double depotInitial, String motDePasse) throws BanqueException {
         if (nom == null || nom.isBlank() || prenom == null || prenom.isBlank()) {
             throw new BanqueException("Le nom et le prénom sont obligatoires.");
         }
@@ -49,6 +55,9 @@ public class BanqueImpl extends UnicastRemoteObject implements BanqueInterface {
         if (salaire < 0 || depotInitial < 0) {
             throw new BanqueException("Le salaire et le premier versement ne peuvent pas être négatifs.");
         }
+        if (motDePasse == null || motDePasse.length() < 6) {
+            throw new BanqueException("Le mot de passe doit contenir au moins 6 caractères.");
+        }
         try {
             // Le serveur donne un numéro de compte UNIQUE : on tire au hasard jusqu'à en trouver un libre
             String numero;
@@ -57,12 +66,43 @@ public class BanqueImpl extends UnicastRemoteObject implements BanqueInterface {
             } while (dao.existe(numero));
 
             Compte compte = new Compte(numero, nom.trim(), prenom.trim(), dateNaissance, salaire, depotInitial);
-            dao.creer(compte, new Operation("OUVERTURE", "Ouverture du compte", depotInitial, depotInitial, maintenant()));
+            dao.creer(compte, MotDePasse.hacher(motDePasse),
+                    new Operation("OUVERTURE", "Ouverture du compte", depotInitial, depotInitial, maintenant()));
             System.out.println("Nouveau compte : " + numero + " (" + compte.getNomComplet() + ")");
             return compte;
         } catch (SQLException e) {
             throw erreurBase(e);
         }
+    }
+
+    @Override
+    public synchronized Compte connexion(String numero, String motDePasse) throws BanqueException {
+        String num = numero == null ? "" : numero.trim().toUpperCase();
+        LocalDateTime fin = bloqueJusqua.get(num);
+        if (fin != null && fin.isAfter(LocalDateTime.now())) {
+            throw new BanqueException("Trop d'erreurs : ce compte est bloqué pendant 5 minutes.");
+        }
+        try {
+            if (!MotDePasse.verifier(motDePasse, dao.motDePasse(num))) {
+                int n = erreurs.getOrDefault(num, 0) + 1;
+                erreurs.put(num, n);
+                if (n >= ESSAIS_MAX) {
+                    erreurs.remove(num);
+                    bloqueJusqua.put(num, LocalDateTime.now().plusMinutes(5));
+                    System.out.println("Compte " + num + " bloqué 5 minutes après " + ESSAIS_MAX + " erreurs");
+                    throw new BanqueException("Trop d'erreurs : ce compte est bloqué pendant 5 minutes.");
+                }
+                // Même message si le compte n'existe pas : on ne dit pas quel champ est faux
+                throw new BanqueException("Numéro de compte ou mot de passe incorrect. Il vous reste "
+                        + (ESSAIS_MAX - n) + " essai(s).");
+            }
+        } catch (SQLException e) {
+            throw erreurBase(e);
+        }
+        erreurs.remove(num);
+        bloqueJusqua.remove(num);
+        System.out.println("Connexion de " + num);
+        return consulterCompte(num);
     }
 
     @Override
