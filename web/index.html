@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banque SID</title>
+<style>
+  @font-face { font-family: "DM Sans"; src: url("../polices/DMSans-Regular.ttf"); font-weight: 400; }
+  @font-face { font-family: "DM Sans"; src: url("../polices/DMSans-Bold.ttf"); font-weight: 700; }
+  :root {
+    --fond: #FFFCFB; --rose-pale: #FDEBF1; --rose-champ: #FFF3F6; --rose: #E8789A; --rose-fonce: #D45F84;
+    --texte: #2A2A33; --gris: #8F8C99; --ligne: #F3E9ED; --vert: #3FAE82; --vert-pale: #E6F6EF; --rouge: #D9534F;
+    --p-rose: #F49AB4; --p-violet: #B7A6DD; --p-jaune: #F2C94C; --p-vert: #8ED2B7; --p-bleu: #8DB8EC;
+    --ombre: 0 4px 18px rgba(232, 120, 154, .10);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 15px/1.45 "DM Sans", "Segoe UI", system-ui, sans-serif; color: var(--texte); background: var(--fond); }
+  button { font: inherit; cursor: pointer; border: 0; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--texte); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+
+  /* ---------- composants ---------- */
+  .carte { background: #fff; border-radius: 22px; padding: 20px 22px; box-shadow: var(--ombre); }
+  .carte h3 { font-size: 16px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+  .lien { background: none; color: var(--rose-fonce); font-weight: 700; font-size: 13px; padding: 0; }
+  .btn { background: var(--rose); color: #fff; font-weight: 700; padding: 11px 20px; border-radius: 14px; }
+  .btn:hover { filter: brightness(1.06); }
+  .btn.doux { background: var(--rose-champ); color: var(--rose-fonce); }
+  .btn.vert { background: var(--vert); }
+  .btn:disabled { opacity: .5; cursor: wait; }
+  label.champ { display: block; font-size: 13px; font-weight: 700; color: var(--gris); }
+  input, select { display: block; width: 100%; margin-top: 6px; font: 16px "DM Sans", system-ui, sans-serif; color: var(--texte);
+                  background: var(--rose-champ); border: 2px solid transparent; border-radius: 14px; padding: 10px 14px; }
+  input:focus, select:focus { background: #fff; border-color: var(--rose); outline: none; }
+  .pastille { width: 40px; height: 40px; border-radius: 13px; display: inline-flex; align-items: center; justify-content: center;
+              font-weight: 700; flex: none; }
+  .logo { background: var(--rose); color: #fff; }
+  .titre-page h1 { font-size: 26px; }
+  .titre-page p { color: var(--gris); margin-bottom: 22px; }
+  .gris { color: var(--gris); }
+  .badge { display: inline-block; font-weight: 700; padding: 6px 16px; border-radius: 99px; }
+  .badge.ok { background: var(--vert-pale); color: var(--vert); }
+  .badge.non { background: #FDECEC; color: var(--rouge); }
+
+  /* ---------- connexion ---------- */
+  #connexion { display: flex; min-height: 100vh; }
+  .couverture { width: 400px; background: var(--rose-pale); padding: 56px 48px 44px; position: relative; overflow: hidden;
+                display: flex; flex-direction: column; }
+  .couverture svg.rosace { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+  .marque { display: flex; align-items: center; gap: 14px; font-size: 36px; font-weight: 700; position: relative; }
+  .marque .pastille { width: 48px; height: 48px; font-size: 20px; }
+  .couverture p { position: relative; }
+  .couverture .bas { margin-top: auto; font-size: 13px; color: var(--gris); }
+  .formulaires { flex: 1; padding: 60px 70px; max-width: 720px; }
+  .formulaires h1 { font-size: 34px; }
+  .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 16px; max-width: 520px; }
+  .grille .large { grid-column: 1 / 3; }
+  .date { display: grid; grid-template-columns: 80px 1fr 100px; gap: 8px; }
+
+  /* ---------- application ---------- */
+  #app { display: flex; min-height: 100vh; }
+  aside { width: 240px; background: #fff; border-right: 1px solid var(--ligne); padding: 26px 16px 20px; display: flex;
+          flex-direction: column; gap: 4px; position: sticky; top: 0; height: 100vh; }
+  aside .marque { font-size: 20px; gap: 10px; margin-bottom: 26px; }
+  aside .marque .pastille { width: 36px; height: 36px; font-size: 15px; }
+  .menu { background: none; text-align: left; font-weight: 700; color: var(--gris); padding: 12px 16px; border-radius: 14px;
+          display: flex; align-items: center; gap: 14px; }
+  .menu i { width: 14px; height: 14px; border-radius: 5px; }
+  .menu[aria-current="page"] { background: var(--rose-pale); color: var(--rose-fonce); }
+  .client { margin-top: auto; background: var(--rose-champ); border-radius: 14px; padding: 10px; display: flex; gap: 10px; align-items: center; }
+  .client b { display: block; font-size: 13px; }
+  .client small { color: var(--gris); }
+  main { flex: 1; padding: 28px 34px; max-width: 1150px; }
+  .page[hidden] { display: none; }
+
+  .accueil { display: grid; grid-template-columns: 1.6fr 1fr; gap: 18px; }
+  .solde-carte { display: flex; justify-content: space-between; }
+  .solde { font-size: 44px; font-weight: 700; letter-spacing: -1px; }
+  .evolution { font-size: 12px; font-weight: 700; }
+  .actions { display: flex; gap: 10px; margin-top: 22px; flex-wrap: wrap; }
+  .op { display: flex; align-items: center; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--ligne); }
+  .op .txt { flex: 1; }
+  .op b { display: block; font-size: 14px; }
+  .op small, .op .droite small { color: var(--gris); font-size: 12px; }
+  .op .droite { text-align: right; }
+  .op .droite b { font-size: 14px; }
+  .plus { color: var(--vert); }
+  .colonne { display: flex; flex-direction: column; gap: 18px; }
+
+  .etape { max-width: 760px; margin-bottom: 16px; }
+  .etape h3 { justify-content: flex-start; gap: 12px; font-size: 17px; }
+  .etape h3 .pastille { width: 30px; height: 30px; border-radius: 10px; background: var(--rose-pale); color: var(--rose-fonce); font-size: 14px; }
+  .ligne { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .ligne input { width: 260px; margin: 0; }
+
+  .resume { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 18px; }
+  .resume .carte span { color: var(--gris); font-size: 13px; }
+  .resume .carte b { display: block; font-size: 22px; }
+
+  .chiffres { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .chiffres span { color: var(--gris); font-size: 13px; }
+  .chiffres b { display: block; font-size: 18px; margin-top: 4px; }
+  .detail { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--ligne); max-width: 560px; }
+  .detail span { color: var(--gris); }
+  .encours { display: flex; gap: 24px; align-items: center; }
+
+  .devises { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; }
+  .dev { display: flex; align-items: center; gap: 12px; padding: 6px 0 8px; border-bottom: 1px solid var(--ligne); }
+  .dev .txt { flex: 1; }
+  .dev .pastille { font-size: 11px; }
+
+  dialog { border: 0; border-radius: 22px; padding: 26px 28px; width: 420px; box-shadow: 0 20px 60px rgba(42, 42, 51, .2); }
+  dialog::backdrop { background: rgba(42, 42, 51, .35); }
+  dialog h2 { font-size: 22px; }
+  dialog .boutons { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+  .toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: var(--texte); color: #fff;
+           padding: 12px 22px; border-radius: 14px; font-weight: 700; box-shadow: var(--ombre); max-width: 90vw; }
+  .toast.erreur { background: var(--rouge); }
+  .bandeau { background: var(--rouge); color: #fff; padding: 10px 20px; text-align: center; font-weight: 700; }
+
+  @media (max-width: 900px) {
+    #connexion, #app { flex-direction: column; }
+    .couverture, aside { width: auto; height: auto; position: static; }
+    .accueil, .resume, .chiffres, .devises, .grille { grid-template-columns: 1fr; }
+    .grille .large { grid-column: auto; }
+    main, .formulaires { padding: 22px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bandeau" id="bandeau" hidden>La passerelle ne répond pas : lancez Serveur.java puis Passerelle.java, et rechargez la page.</div>
+
+<!-- =================== CONNEXION =================== -->
+<section id="connexion">
+  <div class="couverture">
+    <svg class="rosace" id="rosace" aria-hidden="true"></svg>
+    <div class="marque"><span class="pastille logo">S</span>Banque SID</div>
+    <p class="gris" style="font-size:16px;margin-top:10px">Votre banque en ligne, douce et simple.</p>
+    <p style="margin-top:30px"><svg width="110" height="110" viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="54" cy="12" r="10" fill="#F2C94C"/><rect x="52" y="7" width="4" height="10" rx="2" fill="#E0B13A"/>
+      <rect x="26" y="74" width="12" height="18" rx="6" fill="#E8789A"/><rect x="62" y="74" width="12" height="18" rx="6" fill="#E8789A"/>
+      <ellipse cx="50" cy="56" rx="38" ry="28" fill="#F7B6C8"/><path d="M34 34 L40 18 L50 31Z" fill="#F7B6C8"/>
+      <rect x="46" y="32" width="18" height="4" rx="2" fill="#E8789A"/><ellipse cx="86" cy="56" rx="10" ry="8" fill="#F49AB4"/>
+      <ellipse cx="82.7" cy="55.5" rx="1.8" ry="2.5" fill="#E8789A"/><ellipse cx="89.7" cy="55.5" rx="1.8" ry="2.5" fill="#E8789A"/>
+      <circle cx="68.5" cy="46.5" r="2.5" fill="#2A2A33"/><ellipse cx="35" cy="46" rx="11" ry="6" fill="#fff" opacity=".45"/>
+    </svg></p>
+    <p class="bas">Client et serveur reliés par Java RMI.<br>Comptes conservés dans MySQL.</p>
+  </div>
+
+  <div class="formulaires">
+    <form id="form-connexion">
+      <h1>Bonjour</h1>
+      <p class="gris">Saisissez votre numéro de compte pour accéder à votre banque en ligne.</p>
+      <label class="champ" style="margin-top:38px;max-width:380px">Numéro de compte
+        <input id="numero-connexion" autocomplete="off" required>
+      </label>
+      <button class="btn" style="margin-top:22px;width:380px;max-width:100%">Accéder à mon compte</button>
+      <p class="gris" style="margin-top:34px">Pas encore client ?</p>
+      <button type="button" class="btn doux" style="margin-top:8px" id="vers-creation">Ouvrir un compte</button>
+      <p class="gris" style="margin-top:34px;font-size:13px">Comptes de test : SID100001 et SID100002</p>
+    </form>
+
+    <form id="form-creation" hidden>
+      <h1>Ouvrir un compte</h1>
+      <p class="gris" style="margin-bottom:26px">Le serveur vous donnera votre numéro de compte.</p>
+      <div class="grille">
+        <label class="champ">Prénom <input name="prenom" required></label>
+        <label class="champ">Nom <input name="nom" required></label>
+        <label class="champ large">Date de naissance
+          <span class="date"><select id="jour" aria-label="Jour"></select><select id="mois" aria-label="Mois"></select><select id="annee" aria-label="Année"></select></span>
+        </label>
+        <label class="champ">Salaire mensuel (DA) <input name="salaire" inputmode="decimal" required></label>
+        <label class="champ">Premier versement (DA) <input name="depot" inputmode="decimal" value="0" required></label>
+      </div>
+      <p class="ligne" style="margin-top:22px">
+        <button class="btn">Ouvrir mon compte</button>
+        <button type="button" class="btn doux" id="vers-connexion">J'ai déjà un compte</button>
+      </p>
+    </form>
+  </div>
+</section>
+
+<!-- =================== APPLICATION =================== -->
+<section id="app" hidden>
+  <aside>
+    <div class="marque"><span class="pastille logo">S</span>Banque SID</div>
+    <button class="menu" data-page="accueil"><i style="background:var(--p-rose)"></i>Accueil</button>
+    <button class="menu" data-page="virement"><i style="background:var(--p-violet)"></i>Virement</button>
+    <button class="menu" data-page="historique"><i style="background:var(--p-bleu)"></i>Historique</button>
+    <button class="menu" data-page="credit"><i style="background:var(--p-jaune)"></i>Crédit</button>
+    <button class="menu" data-page="devises"><i style="background:var(--p-vert)"></i>Devises</button>
+    <div class="client"><span class="pastille" id="initiales" style="background:#F1ECFA;color:#7d6ab0"></span>
+      <div><b id="client-nom"></b><small id="client-numero"></small></div></div>
+    <button class="btn doux" id="deconnexion" style="margin-top:10px">Se déconnecter</button>
+  </aside>
+
+  <main>
+    <!-- Accueil -->
+    <div class="page" id="page-accueil">
+      <div class="titre-page"><h1 id="bonjour"></h1><p id="date-jour"></p></div>
+      <div class="accueil">
+        <div class="carte solde-carte">
+          <div>
+            <span class="gris">Solde disponible</span>
+            <div class="solde" id="solde"></div>
+            <div class="evolution" id="evolution"></div>
+            <div class="actions">
+              <button class="btn" id="btn-verser">↓ Verser</button>
+              <button class="btn doux" id="btn-retirer">↑ Retirer</button>
+              <button class="btn doux" data-aller="virement">→ Virement</button>
+            </div>
+          </div>
+          <svg width="96" height="96" viewBox="0 0 100 100" aria-hidden="true"><use href="#tirelire"/></svg>
+        </div>
+        <div class="carte"><h3>Évolution du solde</h3><svg id="courbe" width="100%" height="150" preserveAspectRatio="none"></svg></div>
+        <div class="carte"><h3>Dernières opérations <button class="lien" data-aller="historique">Tout voir</button></h3><div id="dernieres"></div></div>
+        <div class="colonne">
+          <div class="carte"><h3>Mon crédit</h3><div id="resume-credit"></div></div>
+          <div class="carte"><h3>Votre solde en devises <button class="lien" data-aller="devises">Tous les cours</button></h3><div id="mini-devises"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Virement -->
+    <div class="page" id="page-virement" hidden>
+      <div class="titre-page"><h1>Virement</h1><p>Envoyez de l'argent à un autre client de la Banque SID.</p></div>
+      <form class="carte etape" id="form-dest">
+        <h3><span class="pastille">1</span>Numéro de compte du destinataire</h3>
+        <div class="ligne"><input id="dest" autocomplete="off" aria-label="Numéro du destinataire" required>
+          <button class="btn">Vérifier le compte</button></div>
+      </form>
+      <div class="carte etape" id="etape2" hidden>
+        <h3><span class="pastille">2</span>Est-ce la bonne personne ?</h3>
+        <p class="gris" style="font-size:13px">Ce compte appartient à</p>
+        <p style="font-size:20px;font-weight:700" id="nom-dest"></p>
+        <div class="ligne" style="margin-top:14px">
+          <button class="btn" id="dest-oui">Oui, c'est bien elle / lui</button>
+          <button class="btn doux" id="dest-non">Non, changer de numéro</button>
+        </div>
+      </div>
+      <form class="carte etape" id="etape3" hidden>
+        <h3><span class="pastille">3</span>Montant du virement</h3>
+        <p class="gris" id="solde-virement" style="margin-bottom:12px"></p>
+        <div class="ligne"><input id="montant-virement" inputmode="decimal" aria-label="Montant" required>
+          <b class="gris">DA</b><button class="btn">Envoyer le virement</button></div>
+      </form>
+    </div>
+
+    <!-- Historique -->
+    <div class="page" id="page-historique" hidden>
+      <div class="titre-page"><h1>Historique</h1><p>Toutes les opérations de votre compte, de la plus récente à la plus ancienne.</p></div>
+      <div class="resume">
+        <div class="carte"><span>Argent reçu</span><b class="plus" id="total-in"></b></div>
+        <div class="carte"><span>Argent dépensé</span><b style="color:var(--rose-fonce)" id="total-out"></b></div>
+        <div class="carte"><span>Nombre d'opérations</span><b id="total-nb"></b></div>
+      </div>
+      <div class="carte" id="toutes"></div>
+    </div>
+
+    <!-- Crédit -->
+    <div class="page" id="page-credit" hidden>
+      <div class="titre-page"><h1>Crédit bancaire</h1><p>La banque vérifie votre âge et votre salaire. Chaque échéance vaut au plus 30 % du salaire.</p></div>
+      <div class="carte" style="margin-bottom:18px">
+        <h3>Ce que la banque peut vous prêter</h3>
+        <div class="chiffres">
+          <div><span>Âge</span><b id="c-age"></b></div>
+          <div><span>Salaire</span><b id="c-salaire"></b></div>
+          <div><span>Nombre d'échéances</span><b id="c-nb"></b></div>
+          <div><span>Crédit maximum</span><b id="c-max" style="color:var(--rose-fonce);font-size:22px"></b></div>
+        </div>
+        <p class="gris" style="font-size:13px;margin-top:14px" id="c-calcul"></p>
+      </div>
+      <div class="carte encours" id="c-encours" hidden>
+        <svg width="150" height="150" viewBox="0 0 150 150" id="anneau"></svg>
+        <div>
+          <h3 style="margin-bottom:6px">Mon crédit en cours</h3>
+          <p style="font-size:24px;font-weight:700" id="c-reste"></p>
+          <p class="gris" id="c-detail"></p>
+          <p class="gris" id="c-prochaine"></p>
+          <button class="btn" id="payer" style="margin-top:14px">Payer une échéance</button>
+        </div>
+      </div>
+      <form class="carte" id="c-demande">
+        <h3>Faire une demande</h3>
+        <div class="ligne"><input id="montant-credit" inputmode="decimal" aria-label="Montant du crédit" required>
+          <b class="gris">DA</b><button class="btn">Étudier ma demande</button></div>
+        <div id="c-reponse" style="margin-top:18px"></div>
+      </form>
+    </div>
+
+    <!-- Devises -->
+    <div class="page" id="page-devises" hidden>
+      <div class="titre-page"><h1>Devises</h1><p>Cours actuels : combien de dinars vaut 1 unité de chaque devise.</p></div>
+      <div class="carte" style="margin-bottom:18px"><h3>Cours du jour et votre solde converti</h3><div class="devises" id="toutes-devises"></div></div>
+      <div class="carte">
+        <h3>Convertir des dinars</h3>
+        <div class="ligne"><input id="conv-montant" inputmode="decimal" aria-label="Montant en dinars" style="width:200px">
+          <b class="gris">DA en</b><select id="conv-devise" aria-label="Devise" style="width:110px;margin:0"></select></div>
+        <p id="conv-resultat" style="font-size:24px;font-weight:700;color:var(--rose-fonce);margin-top:14px;min-height:34px"></p>
+      </div>
+    </div>
+  </main>
+</section>
+
+<!-- Fenêtre qui demande un montant -->
+<dialog id="dialogue">
+  <form method="dialog" id="form-dialogue">
+    <h2 id="dlg-titre"></h2>
+    <p class="gris" id="dlg-phrase"></p>
+    <div class="ligne" style="margin-top:18px" id="dlg-ligne"><input id="dlg-montant" inputmode="decimal" style="width:300px" aria-label="Montant"><b class="gris">DA</b></div>
+    <div class="boutons"><button type="button" class="btn doux" id="dlg-annuler">Annuler</button><button class="btn" id="dlg-ok"></button></div>
+  </form>
+</dialog>
+
+<svg width="0" height="0" style="position:absolute"><defs><g id="tirelire">
+  <circle cx="54" cy="12" r="10" fill="#F2C94C"/><rect x="52" y="7" width="4" height="10" rx="2" fill="#E0B13A"/>
+  <rect x="26" y="74" width="12" height="18" rx="6" fill="#E8789A"/><rect x="62" y="74" width="12" height="18" rx="6" fill="#E8789A"/>
+  <ellipse cx="50" cy="56" rx="38" ry="28" fill="#F7B6C8"/><path d="M34 34 L40 18 L50 31Z" fill="#F7B6C8"/>
+  <rect x="46" y="32" width="18" height="4" rx="2" fill="#E8789A"/><ellipse cx="86" cy="56" rx="10" ry="8" fill="#F49AB4"/>
+  <ellipse cx="82.7" cy="55.5" rx="1.8" ry="2.5" fill="#E8789A"/><ellipse cx="89.7" cy="55.5" rx="1.8" ry="2.5" fill="#E8789A"/>
+  <circle cx="68.5" cy="46.5" r="2.5" fill="#2A2A33"/><ellipse cx="35" cy="46" rx="11" ry="6" fill="#fff" opacity=".45"/>
+</g></defs></svg>
+
+<script>
+const PASSERELLE = "http://localhost:8080/api/";
+const $ = id => document.getElementById(id);
+const NOMS = { EUR: "Euro", USD: "Dollar américain", GBP: "Livre sterling", CAD: "Dollar canadien", TND: "Dinar tunisien", MAD: "Dirham marocain" };
+const COULEURS = { EUR: "#F49AB4", USD: "#B7A6DD", GBP: "#F2C94C", CAD: "#8ED2B7", TND: "#8DB8EC", MAD: "#F49AB4" };
+let compte = null;     // le compte connecté
+let destinataire = null;
+
+// ---------------- outils ----------------
+async function appeler(action, donnees = {}) {
+  try {
+    const r = await fetch(PASSERELLE + action, { method: "POST", body: new URLSearchParams(donnees) });
+    $("bandeau").hidden = true;
+    return await r.json();
+  } catch (e) {
+    $("bandeau").hidden = false;
+    return { ok: false, erreur: "La passerelle ne répond pas." };
+  }
+}
+const argent = n => n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/ /g, " ") + " DA";
+const nombre = n => n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/ /g, " ");
+const lire = t => Number(String(t).replace(/\s/g, "").replace(",", "."));
+const dateFr = iso => new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(" ", " ").replace(/ (\d\d:)/, " à $1");
+function el(tag, attrs = {}, ...enfants) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) k === "style" ? e.style.cssText = v : e.setAttribute(k, v);
+  for (const c of enfants) e.append(c);
+  return e;
+}
+function toast(texte, erreur = false) {
+  document.querySelectorAll(".toast").forEach(x => x.remove());
+  const t = el("div", { class: "toast" + (erreur ? " erreur" : ""), role: "status" }, texte);
+  document.body.append(t);
+  setTimeout(() => t.remove(), 3500);
+}
+function pastille(symbole, couleur, taille = 40) {
+  return el("span", { class: "pastille", style: `width:${taille}px;height:${taille}px;background:${couleur}33;color:${couleur};filter:saturate(1.4) brightness(.8)` }, symbole);
+}
+
+// Fenêtre qui demande un montant (ou une confirmation si avecChamp = false)
+function demander(titre, phrase, bouton, avecChamp = true) {
+  return new Promise(resolve => {
+    const d = $("dialogue");
+    $("dlg-titre").textContent = titre;
+    $("dlg-phrase").textContent = phrase;
+    $("dlg-ok").textContent = bouton;
+    $("dlg-ligne").hidden = !avecChamp;
+    $("dlg-montant").value = "";
+    $("dlg-annuler").onclick = () => { d.close(); resolve(null); };
+    $("form-dialogue").onsubmit = e => {
+      if (avecChamp) {
+        const m = lire($("dlg-montant").value);
+        if (!(m > 0)) { e.preventDefault(); toast("Saisissez un montant supérieur à zéro.", true); return; }
+        resolve(m);
+      } else resolve(true);
+    };
+    d.showModal();
+  });
+}
+
+// ---------------- connexion ----------------
+$("vers-creation").onclick = () => { $("form-connexion").hidden = true; $("form-creation").hidden = false; };
+$("vers-connexion").onclick = () => { $("form-creation").hidden = true; $("form-connexion").hidden = false; };
+
+const moisNoms = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+for (let i = 1; i <= 31; i++) $("jour").append(el("option", { value: i }, i));
+moisNoms.forEach((m, i) => $("mois").append(el("option", { value: i + 1 }, m)));
+for (let a = new Date().getFullYear() - 18; a >= 1930; a--) $("annee").append(el("option", { value: a }, a));
+$("annee").value = 2000;
+
+$("form-connexion").onsubmit = async e => {
+  e.preventDefault();
+  const r = await appeler("compte", { numero: $("numero-connexion").value.trim() });
+  if (r.ok) entrer(r.compte); else toast(r.erreur, true);
+};
+
+$("form-creation").onsubmit = async e => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const pad = n => String(n).padStart(2, "0");
+  const r = await appeler("creer", {
+    prenom: f.get("prenom"), nom: f.get("nom"),
+    naissance: `${$("annee").value}-${pad($("mois").value)}-${pad($("jour").value)}`,
+    salaire: lire(f.get("salaire")), depot: lire(f.get("depot"))
+  });
+  if (!r.ok) { toast(r.erreur, true); return; }
+  await demander("Bienvenue " + r.compte.prenom + " !", "Votre numéro de compte est " + r.compte.numero + ". Notez-le bien, il vous servira à vous connecter.", "C'est noté", false);
+  entrer(r.compte);
+};
+
+function entrer(c) {
+  compte = c;
+  $("connexion").hidden = true;
+  $("app").hidden = false;
+  $("client-nom").textContent = c.prenom + " " + c.nom;
+  $("client-numero").textContent = c.numero;
+  $("initiales").textContent = (c.prenom[0] + c.nom[0]).toUpperCase();
+  ouvrir("accueil");
+  rafraichir();
+}
+$("deconnexion").onclick = () => location.reload();
+
+// ---------------- navigation ----------------
+function ouvrir(nom) {
+  document.querySelectorAll(".menu").forEach(b => b.dataset.page === nom ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+  document.querySelectorAll(".page").forEach(p => p.hidden = p.id !== "page-" + nom);
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll(".menu").forEach(b => b.onclick = () => ouvrir(b.dataset.page));
+document.querySelectorAll("[data-aller]").forEach(b => b.onclick = () => ouvrir(b.dataset.aller));
+
+// ---------------- mise à jour de toutes les pages ----------------
+async function rafraichir() {
+  const [rc, rh, rt, rcr] = await Promise.all([
+    appeler("compte", { numero: compte.numero }), appeler("historique", { numero: compte.numero }),
+    appeler("taux"), appeler("credit", { numero: compte.numero })]);
+  if (!rc.ok) { toast(rc.erreur, true); return; }
+  compte = rc.compte;
+  const ops = rh.ok ? rh.operations : [];
+  const taux = rt.ok ? rt.taux : {};
+
+  // Accueil
+  $("bonjour").textContent = "Bonjour " + compte.prenom;
+  $("date-jour").textContent = "Voici votre compte au " + new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) + ".";
+  $("solde").textContent = argent(compte.solde);
+  let il30 = compte.solde;
+  const limite = Date.now() - 30 * 864e5;
+  for (const o of ops) if (new Date(o.date) > limite) il30 = o.solde + (o.sortie ? o.montant : -o.montant);
+  const diff = compte.solde - il30;
+  $("evolution").textContent = (diff >= 0 ? "+ " : "− ") + argent(Math.abs(diff)) + " sur 30 jours";
+  $("evolution").style.color = diff >= 0 ? "var(--vert)" : "var(--rose-fonce)";
+  dessinerCourbe(ops.map(o => o.solde).reverse());
+  $("dernieres").replaceChildren(...ops.slice(0, 4).map(ligneOperation));
+  $("mini-devises").replaceChildren(...["EUR", "USD"].filter(d => taux[d]).map(d => ligneDevise(d, taux[d])));
+
+  // Historique
+  $("toutes").replaceChildren(...ops.map(ligneOperation));
+  $("total-in").textContent = "+ " + argent(ops.filter(o => !o.sortie).reduce((s, o) => s + o.montant, 0));
+  $("total-out").textContent = "− " + argent(ops.filter(o => o.sortie).reduce((s, o) => s + o.montant, 0));
+  $("total-nb").textContent = ops.length;
+
+  // Devises
+  $("toutes-devises").replaceChildren(...Object.entries(taux).map(([d, t]) => ligneDevise(d, t)));
+  const choix = $("conv-devise").value;
+  $("conv-devise").replaceChildren(...Object.keys(taux).map(d => el("option", { value: d }, d)));
+  if (choix) $("conv-devise").value = choix;
+  window.taux = taux;
+  convertir();
+
+  // Virement
+  $("solde-virement").textContent = "Solde disponible : " + argent(compte.solde);
+
+  // Crédit
+  if (rcr.ok) afficherCredit(rcr);
+}
+
+function ligneOperation(o) {
+  const icones = { VERSEMENT: ["↓", "#8ED2B7"], RETRAIT: ["↑", "#F49AB4"], VIREMENT_EMIS: ["→", "#B7A6DD"],
+    VIREMENT_RECU: ["←", "#8DB8EC"], CREDIT: ["+", "#F2C94C"], ECHEANCE: ["%", "#F2C94C"], OUVERTURE: ["•", "#F49AB4"] };
+  const [s, c] = icones[o.type] || ["•", "#F49AB4"];
+  return el("div", { class: "op" }, pastille(s, c),
+    el("div", { class: "txt" }, el("b", {}, o.libelle), el("small", {}, dateFr(o.date))),
+    el("div", { class: "droite" }, el("b", { class: o.sortie ? "" : "plus" }, (o.sortie ? "− " : "+ ") + argent(o.montant)),
+      el("small", {}, "solde " + argent(o.solde))));
+}
+
+function ligneDevise(d, t) {
+  return el("div", { class: "dev" }, pastille(d, COULEURS[d] || "#F49AB4", 42),
+    el("div", { class: "txt" }, el("b", {}, NOMS[d] || d), el("br"), el("small", { class: "gris" }, "1 " + d + " = " + argent(t))),
+    el("b", {}, nombre(compte.solde / t) + " " + d));
+}
+
+function dessinerCourbe(valeurs) {
+  const svg = $("courbe"), w = 400, h = 150;
+  svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  if (valeurs.length < 2) { svg.innerHTML = ""; return; }
+  const min = Math.min(...valeurs), max = Math.max(...valeurs) || 1, et = (max - min) || 1;
+  const pts = valeurs.map((v, i) => [4 + i * (w - 8) / (valeurs.length - 1), 8 + (h - 20) * (1 - (v - min) / et)]);
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 1; i < pts.length; i++) { const cx = (pts[i - 1][0] + pts[i][0]) / 2; d += ` C${cx},${pts[i - 1][1]} ${cx},${pts[i][1]} ${pts[i][0]},${pts[i][1]}`; }
+  const [lx, ly] = pts[pts.length - 1];
+  svg.innerHTML = `<defs><linearGradient id="deg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E8789A" stop-opacity=".28"/><stop offset="1" stop-color="#E8789A" stop-opacity="0"/></linearGradient></defs>
+    <path d="${d} L${lx},${h} L4,${h} Z" fill="url(#deg)"/><path d="${d}" fill="none" stroke="#E8789A" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+}
+
+// ---------------- versement / retrait ----------------
+$("btn-verser").onclick = async () => {
+  const m = await demander("Verser de l'argent", "Quel montant voulez-vous verser sur votre compte ?", "Verser");
+  if (m == null) return;
+  const r = await appeler("verser", { numero: compte.numero, montant: m });
+  r.ok ? (toast("Versement de " + argent(m) + " effectué."), rafraichir()) : toast(r.erreur, true);
+};
+$("btn-retirer").onclick = async () => {
+  const m = await demander("Retirer de l'argent", "Solde disponible : " + argent(compte.solde), "Retirer");
+  if (m == null) return;
+  const r = await appeler("retirer", { numero: compte.numero, montant: m });
+  r.ok ? (toast("Retrait de " + argent(m) + " effectué."), rafraichir()) : toast(r.erreur, true);
+};
+
+// ---------------- virement en 3 étapes ----------------
+$("form-dest").onsubmit = async e => {
+  e.preventDefault();
+  const num = $("dest").value.trim().toUpperCase();
+  if (num === compte.numero) { toast("C'est votre propre numéro de compte.", true); return; }
+  const r = await appeler("nom", { numero: num });       // le serveur renvoie le nom du titulaire
+  if (!r.ok) { toast(r.erreur, true); return; }
+  destinataire = { numero: num, nom: r.nom };
+  $("nom-dest").textContent = r.nom + "  (" + num + ")";
+  $("etape2").hidden = false;
+  $("etape3").hidden = true;
+};
+$("dest-oui").onclick = () => { $("etape3").hidden = false; $("montant-virement").focus(); };
+$("dest-non").onclick = recommencerVirement;
+function recommencerVirement() {
+  destinataire = null;
+  $("dest").value = ""; $("montant-virement").value = "";
+  $("etape2").hidden = true; $("etape3").hidden = true;
+}
+$("etape3").onsubmit = async e => {
+  e.preventDefault();
+  const m = lire($("montant-virement").value);
+  if (!(m > 0)) { toast("Saisissez un montant supérieur à zéro.", true); return; }
+  if (!await demander("Confirmer le virement", "Envoyer " + argent(m) + " à " + destinataire.nom + " ?", "Envoyer", false)) return;
+  const r = await appeler("virement", { numero: compte.numero, destination: destinataire.numero, montant: m });
+  if (r.ok) { toast("Virement envoyé à " + destinataire.nom + "."); recommencerVirement(); rafraichir(); }
+  else toast(r.erreur, true);
+};
+
+// ---------------- crédit ----------------
+function afficherCredit(r) {
+  $("c-age").textContent = r.age + " ans";
+  $("c-salaire").textContent = argent(r.salaire);
+  if (r.age >= r.ageMax) {
+    $("c-nb").textContent = "—";
+    $("c-max").textContent = "Non accessible";
+    $("c-calcul").textContent = "Le crédit est réservé aux clients de moins de " + r.ageMax + " ans.";
+  } else {
+    $("c-nb").textContent = r.nbEcheances + " mois";
+    $("c-max").textContent = argent(r.maximum);
+    $("c-calcul").textContent = `Calcul : (70 − ${r.age} ans) × 12 = ${r.nbEcheances} échéances.   30 % × ${argent(r.salaire)} × ${r.nbEcheances} = ${argent(r.maximum)}.`;
+  }
+  const c = r.enCours;
+  $("c-encours").hidden = !c;
+  $("c-demande").hidden = !!c || r.maximum <= 0;
+  if (c) {
+    const part = c.payees / c.nbEcheances, rayon = 62, tour = 2 * Math.PI * rayon;
+    $("anneau").innerHTML = `<circle cx="75" cy="75" r="${rayon}" fill="none" stroke="#F9DDE6" stroke-width="20"/>
+      <circle cx="75" cy="75" r="${rayon}" fill="none" stroke="#E8789A" stroke-width="20" stroke-linecap="round"
+        stroke-dasharray="${Math.max(part, .01) * tour} ${tour}" transform="rotate(-90 75 75)"/>
+      <text x="75" y="82" text-anchor="middle" font-size="22" font-weight="700" fill="#2A2A33">${c.payees}/${c.nbEcheances}</text>`;
+    $("c-reste").textContent = "Reste à payer : " + argent(c.reste);
+    $("c-detail").textContent = `Crédit de ${argent(c.montant)} • ${c.restantes} échéances restantes sur ${c.nbEcheances}`;
+    $("c-prochaine").textContent = "Prochaine échéance : " + argent(Math.min(c.mensualite, c.reste));
+    $("resume-credit").replaceChildren(el("p", {}, el("b", {}, "Reste à payer : " + argent(c.reste))),
+      el("p", { class: "gris" }, `${c.restantes} échéances de ${argent(c.mensualite)}`),
+      Object.assign(el("button", { class: "btn doux", style: "margin-top:10px" }, "Payer une échéance"), { onclick: () => ouvrir("credit") }));
+  } else {
+    $("resume-credit").replaceChildren(el("p", { class: "gris" }, "Aucun crédit en cours."),
+      el("p", { class: "gris" }, r.maximum > 0 ? "Vous pouvez emprunter jusqu'à " + argent(r.maximum) + "." : "Le crédit est réservé aux clients de moins de 40 ans."),
+      ...(r.maximum > 0 ? [Object.assign(el("button", { class: "btn doux", style: "margin-top:10px" }, "Demander un crédit"), { onclick: () => ouvrir("credit") })] : []));
+  }
+}
+
+$("c-demande").onsubmit = async e => {
+  e.preventDefault();
+  const m = lire($("montant-credit").value);
+  const r = await appeler("etudier", { numero: compte.numero, montant: m });
+  const zone = $("c-reponse");
+  if (!r.ok) { toast(r.erreur, true); zone.replaceChildren(); return; }
+  if (r.accorde) {   // la fonction booléenne a répondu true
+    const p = r.proposition;
+    const accepter = el("button", { class: "btn", type: "button", style: "margin-top:16px" }, "Accepter et recevoir " + argent(m));
+    accepter.onclick = async () => {
+      const a = await appeler("accepter", { numero: compte.numero, montant: m });
+      if (a.ok) { toast("Crédit accordé : " + argent(m) + " versés sur votre compte."); zone.replaceChildren(); $("montant-credit").value = ""; rafraichir(); }
+      else toast(a.erreur, true);
+    };
+    zone.replaceChildren(el("span", { class: "badge ok" }, "Crédit accordé"), el("div", { style: "height:12px" }),
+      detail("Montant du crédit", argent(m)), detail("Nombre d'échéances", `${p.nbEcheances} mois (${p.nbEcheances / 12} ans)`),
+      detail("Montant de chaque échéance", argent(p.mensualite)), detail("Maximum autorisé par mois (30 % du salaire)", argent(compte.salaire * .3)), accepter);
+  } else {
+    zone.replaceChildren(el("span", { class: "badge non" }, "Crédit refusé"),
+      el("p", { style: "margin-top:10px" }, "Le montant maximum que vous pouvez obtenir est " + argent(r.maximum) + "."));
+  }
+};
+const detail = (a, b) => el("div", { class: "detail" }, el("span", {}, a), el("b", {}, b));
+
+$("payer").onclick = async () => {
+  const r = await appeler("payer", { numero: compte.numero });
+  if (!r.ok) { toast(r.erreur, true); return; }
+  toast(r.credit.restantes === 0 ? "Bravo, votre crédit est entièrement remboursé !" : "Échéance payée.");
+  rafraichir();
+};
+
+// ---------------- convertisseur ----------------
+function convertir() {
+  const m = lire($("conv-montant").value), d = $("conv-devise").value;
+  $("conv-resultat").textContent = m > 0 && window.taux && window.taux[d] ? `${argent(m)}  =  ${nombre(m / window.taux[d])} ${d}` : "";
+}
+$("conv-montant").oninput = convertir;
+$("conv-devise").onchange = convertir;
+
+// ---------------- rosace de la couverture ----------------
+(function () {
+  const svg = $("rosace"); let s = "";
+  for (let k = 0; k < 14; k++) {
+    let d = "";
+    for (let i = 0; i <= 360; i++) {
+      const t = i * Math.PI * 2 / 360, r = 90 + k * 9 + 20 * Math.sin(12 * t + k * .45);
+      d += (i ? "L" : "M") + (250 + r * Math.cos(t)).toFixed(1) + "," + (520 + r * Math.sin(t)).toFixed(1);
+    }
+    s += `<path d="${d}" fill="none" stroke="#F49AB4" stroke-opacity="${(.16 + k * .02).toFixed(2)}"/>`;
+  }
+  svg.innerHTML = s;
+})();
+</script>
+</body>
+</html>
