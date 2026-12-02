@@ -1,0 +1,3 @@
+Mettez ici le pilote MySQL : mysql-connector-j-x.x.x.jar
+Téléchargement : https://dev.mysql.com/downloads/connector/j/  (choisir "Platform Independent", ouvrir le zip, copier le .jar ici)
+VS Code l'ajoute tout seul au projet.
