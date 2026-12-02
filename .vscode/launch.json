@@ -1,0 +1,12 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    { "type": "java", "name": "Serveur", "request": "launch", "mainClass": "banque.Serveur", "cwd": "${workspaceFolder}" },
+    { "type": "java", "name": "Client (application)", "request": "launch", "mainClass": "banque.Client", "cwd": "${workspaceFolder}" },
+    { "type": "java", "name": "Passerelle (site web)", "request": "launch", "mainClass": "banque.Passerelle", "cwd": "${workspaceFolder}" }
+  ],
+  "compounds": [
+    { "name": "Application : Serveur + Client", "configurations": ["Serveur", "Client (application)"], "stopAll": true },
+    { "name": "Site web : Serveur + Passerelle", "configurations": ["Serveur", "Passerelle (site web)"], "stopAll": true }
+  ]
+}
