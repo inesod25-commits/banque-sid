@@ -40,17 +40,22 @@ public class ConnexionFrame extends JFrame {
 
     private JPanel formulaireConnexion() {
         JTextField numero = Style.champ(14);
+        JPasswordField motDePasse = Style.champSecret(14);
         JButton entrer = Style.boutonPrincipal("Accéder à mon compte");
         JButton creer = Style.boutonDoux("Ouvrir un compte");
 
         JPanel p = colonne();
         p.add(gauche(Style.texte("Bonjour", Style.gras(34), Style.TEXTE)));
-        p.add(gauche(Style.texte("Saisissez votre numéro de compte pour accéder à votre banque en ligne.",
+        p.add(gauche(Style.texte("Saisissez votre numéro de compte et votre mot de passe.",
                 Style.police(15), Style.GRIS)));
         p.add(Box.createVerticalStrut(38));
         p.add(gauche(Style.libelle("Numéro de compte")));
         p.add(Box.createVerticalStrut(7));
         p.add(gauche(largeur(numero, 380)));
+        p.add(Box.createVerticalStrut(18));
+        p.add(gauche(Style.libelle("Mot de passe")));
+        p.add(Box.createVerticalStrut(7));
+        p.add(gauche(largeur(motDePasse, 380)));
         p.add(Box.createVerticalStrut(22));
         p.add(gauche(largeur(entrer, 380)));
         p.add(Box.createVerticalStrut(34));
@@ -58,19 +63,22 @@ public class ConnexionFrame extends JFrame {
         p.add(Box.createVerticalStrut(8));
         p.add(gauche(creer));
         p.add(Box.createVerticalStrut(34));
-        JLabel demo = Style.texte("  Comptes de test : SID100001 et SID100002", Style.police(13), Style.GRIS);
+        JLabel demo = Style.texte("Comptes de test : SID100001 et SID100002, mot de passe banque123",
+                Style.police(13), Style.GRIS);
         p.add(gauche(demo));
 
         Runnable action = () -> {
             try {
-                Compte c = banque.consulterCompte(numero.getText());
+                Compte c = banque.connexion(numero.getText(), new String(motDePasse.getPassword()));
                 ouvrirEspace(c);
             } catch (Exception e) {
+                motDePasse.setText("");
                 Style.erreur(this, Style.message(e));
             }
         };
         entrer.addActionListener(e -> action.run());
-        numero.addActionListener(e -> action.run());
+        numero.addActionListener(e -> motDePasse.requestFocusInWindow());
+        motDePasse.addActionListener(e -> action.run());
         creer.addActionListener(e -> formulaires.show(zone, "creation"));
         return p;
     }
@@ -98,6 +106,8 @@ public class ConnexionFrame extends JFrame {
         JTextField salaire = Style.champ(10);
         JTextField depot = Style.champ(10);
         depot.setText("0");
+        JPasswordField mdp = Style.champSecret(10);
+        JPasswordField mdp2 = Style.champSecret(10);
         JButton ouvrir = Style.boutonPrincipal("Ouvrir mon compte");
         JButton retour = Style.boutonDoux("J'ai déjà un compte");
 
@@ -120,6 +130,8 @@ public class ConnexionFrame extends JFrame {
         ajouterChamp(grille, g, 2, 0, "Date de naissance", date, 2);
         ajouterChamp(grille, g, 4, 0, "Salaire mensuel (DA)", salaire, 1);
         ajouterChamp(grille, g, 4, 1, "Premier versement (DA)", depot, 1);
+        ajouterChamp(grille, g, 6, 0, "Mot de passe (6 caractères min.)", mdp, 1);
+        ajouterChamp(grille, g, 6, 1, "Confirmer le mot de passe", mdp2, 1);
 
         JPanel boutons = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         boutons.setOpaque(false);
@@ -142,7 +154,12 @@ public class ConnexionFrame extends JFrame {
                         mois.getSelectedIndex() + 1, (Integer) jour.getSelectedItem());
                 double sal = Style.lireMontant(salaire.getText());
                 double dep = Style.lireMontant(depot.getText());
-                Compte c = banque.creerCompte(nom.getText(), prenom.getText(), naissance, sal, dep);
+                String motDePasse = new String(mdp.getPassword());
+                if (!motDePasse.equals(new String(mdp2.getPassword()))) {
+                    Style.erreur(this, "Les deux mots de passe ne sont pas identiques.");
+                    return;
+                }
+                Compte c = banque.creerCompte(nom.getText(), prenom.getText(), naissance, sal, dep, motDePasse);
                 Style.info(this, "Bienvenue " + c.getPrenom() + " !\n\nVotre numéro de compte : " + c.getNumero()
                         + "\nNotez-le bien, il vous servira à vous connecter.");
                 ouvrirEspace(c);
