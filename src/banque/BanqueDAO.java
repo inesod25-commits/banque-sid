@@ -45,18 +45,20 @@ public class BanqueDAO {
         }
     }
 
-    public void creer(Compte compte, Operation ouverture) throws SQLException {
+    public void creer(Compte compte, String motDePasseHache, Operation ouverture) throws SQLException {
         try (Connection c = connexion()) {
             c.setAutoCommit(false);
             try {
                 PreparedStatement ps = c.prepareStatement(
-                        "INSERT INTO compte (numero, nom, prenom, date_naissance, salaire, solde) VALUES (?, ?, ?, ?, ?, ?)");
+                        "INSERT INTO compte (numero, nom, prenom, date_naissance, salaire, solde, mot_de_passe) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, ?)");
                 ps.setString(1, compte.getNumero());
                 ps.setString(2, compte.getNom());
                 ps.setString(3, compte.getPrenom());
                 ps.setDate(4, Date.valueOf(compte.getDateNaissance()));
                 ps.setDouble(5, compte.getSalaire());
                 ps.setDouble(6, compte.getSolde());
+                ps.setString(7, motDePasseHache);
                 ps.executeUpdate();
                 ajouterOperation(c, compte.getNumero(), ouverture);
                 c.commit();
@@ -64,6 +66,16 @@ public class BanqueDAO {
                 c.rollback();
                 throw e;
             }
+        }
+    }
+
+    // Le mot de passe haché ("sel:empreinte") du compte, ou null si le compte n'existe pas
+    public String motDePasse(String numero) throws SQLException {
+        try (Connection c = connexion();
+             PreparedStatement ps = c.prepareStatement("SELECT mot_de_passe FROM compte WHERE numero = ?")) {
+            ps.setString(1, numero);
+            ResultSet rs = ps.executeQuery();
+            return rs.next() ? rs.getString(1) : null;
         }
     }
 
