@@ -12,8 +12,12 @@ import java.util.Map;
 public interface BanqueInterface extends Remote {
 
     // ---- Compte ----
-    Compte creerCompte(String nom, String prenom, LocalDate dateNaissance, double salaire, double depotInitial)
-            throws RemoteException, BanqueException;
+    // Le client choisit son mot de passe ; le serveur lui donne son numéro de compte
+    Compte creerCompte(String nom, String prenom, LocalDate dateNaissance, double salaire, double depotInitial,
+                       String motDePasse) throws RemoteException, BanqueException;
+
+    // Connexion : numéro de compte + mot de passe
+    Compte connexion(String numero, String motDePasse) throws RemoteException, BanqueException;
 
     Compte consulterCompte(String numero) throws RemoteException, BanqueException;
 
