@@ -70,7 +70,9 @@ public class Passerelle {
         switch (action) {
             case "creer":
                 return ok(compte(banque.creerCompte(p.get("nom"), p.get("prenom"), LocalDate.parse(p.get("naissance")),
-                        nombre(p.get("salaire")), nombre(p.get("depot")))));
+                        nombre(p.get("salaire")), nombre(p.get("depot")), p.get("motdepasse"))));
+            case "connexion":
+                return ok(compte(banque.connexion(numero, p.get("motdepasse"))));
             case "compte":
                 return ok(compte(banque.consulterCompte(numero)));
             case "verser":
